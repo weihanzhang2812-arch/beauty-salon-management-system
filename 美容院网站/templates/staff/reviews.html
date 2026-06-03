@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}我的评价 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2><i class="bi bi-star"></i> 我的评价</h2>
+    </div>
+    <div class="col-md-4 text-end">
+        <div class="card bg-warning text-dark d-inline-block">
+            <div class="card-body py-2 px-3">
+                <small>平均评分</small>
+                <h4 class="mb-0">
+                    {% for i in range(5) %}
+                        {% if i < avg_rating|int %}
+                            <i class="bi bi-star-fill text-warning"></i>
+                        {% elif i < avg_rating %}
+                            <i class="bi bi-star-half text-warning"></i>
+                        {% else %}
+                            <i class="bi bi-star text-warning"></i>
+                        {% endif %}
+                    {% endfor %}
+                    {{ "%.1f"|format(avg_rating) }}
+                </h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        {% if reviews %}
+            {% for review in reviews %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h5 class="card-title mb-1">
+                                <i class="bi bi-person-circle"></i> {{ review.customer.name }}
+                            </h5>
+                            <p class="text-muted small mb-0">
+                                <i class="bi bi-calendar"></i> {{ review.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                {% if review.appointment %}
+                                    | <i class="bi bi-scissors"></i> {{ review.appointment.service.name }}
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div>
+                            {% for i in range(5) %}
+                                {% if i < review.rating %}
+                                    <i class="bi bi-star-fill text-warning"></i>
+                                {% else %}
+                                    <i class="bi bi-star text-warning"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <p class="card-text">{{ review.content }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-chat-square-quote fs-1 text-muted"></i>
+                    <p class="text-muted mt-3">暂无评价</p>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

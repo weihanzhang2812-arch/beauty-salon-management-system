@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}前台统计 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4><i class="bi bi-clipboard-data"></i> 前台业务统计</h4>
+    <div>
+        <a href="?days=7" class="btn btn-sm {% if days==7 %}btn-primary{% else %}btn-outline-secondary{% endif %}">7天</a>
+        <a href="?days=30" class="btn btn-sm {% if days==30 %}btn-primary{% else %}btn-outline-secondary{% endif %}">30天</a>
+        <a href="?days=90" class="btn btn-sm {% if days==90 %}btn-primary{% else %}btn-outline-secondary{% endif %}">90天</a>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary bg-gradient text-white">
+            <div class="card-body text-center py-3">
+                <small>经手充值总额</small>
+                <h3 class="mb-0">¥{{ "%.0f"|format(total_recharge) }}</h3>
+                <small>{{ total_recharge_cnt }} 笔</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success bg-gradient text-white">
+            <div class="card-body text-center py-3">
+                <small>经手收银总额</small>
+                <h3 class="mb-0">¥{{ "%.0f"|format(total_checkout) }}</h3>
+                <small>{{ total_checkout_cnt }} 笔</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center py-3">
+                <small>经手预约次数</small>
+                <h3 class="mb-0">{{ total_appt }}</h3>
+                <small>含现场+线上</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center py-3">
+                <small>统计天数</small>
+                <h3 class="mb-0">{{ stats|length }}</h3>
+                <small>近 {{ days }} 天</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 每日明细 -->
+<div class="card">
+    <div class="card-header"><h6 class="mb-0">每日统计明细</h6></div>
+    <div class="card-body p-0">
+        {% if stats %}
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>日期</th>
+                    <th>充值笔数</th>
+                    <th>充值金额</th>
+                    <th>收银笔数</th>
+                    <th>收银金额</th>
+                    <th>预约数</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in stats %}
+                <tr>
+                    <td>{{ s.stat_date.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ s.recharge_count }}</td>
+                    <td>¥{{ "%.0f"|format(s.recharge_amount) }}</td>
+                    <td>{{ s.checkout_count }}</td>
+                    <td>¥{{ "%.0f"|format(s.checkout_amount) }}</td>
+                    <td>{{ s.appointment_count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-muted text-center py-4">暂无统计数据</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

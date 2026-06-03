@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}排班管理 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-calendar-week"></i> 排班管理</h2>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if staff_list %}
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>员工</th>
+                        {% for day in week_days %}
+                        <th>{{ day }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for staff in staff_list %}
+                    <tr>
+                        <td><strong>{{ staff.user.name }}</strong></td>
+                        {% for day_num in range(1, 8) %}
+                        <td>
+                            {% set schedule = schedules.get(staff.id, {}).get(day_num) %}
+                            {% if schedule and schedule.is_working %}
+                            <small class="text-success">
+                                {{ schedule.start_time }}-{{ schedule.end_time }}
+                            </small>
+                            {% else %}
+                            <small class="text-muted">休息</small>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <hr>
+        
+        <h5 class="mt-4 mb-3">编辑排班</h5>
+        <form method="POST" action="{{ url_for('update_schedule') }}" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">选择员工</label>
+                <select name="staff_id" class="form-select" required>
+                    {% for staff in staff_list %}
+                    <option value="{{ staff.id }}">{{ staff.user.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">星期</label>
+                <select name="week_day" class="form-select" required>
+                    {% for idx, day in enumerate(week_days) %}
+                    <option value="{{ idx + 1 }}">{{ day }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">开始时间</label>
+                <input type="time" name="start_time" class="form-control" value="09:00" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">结束时间</label>
+                <input type="time" name="end_time" class="form-control" value="18:00" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">状态</label>
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" name="is_working" id="isWorking" checked>
+                    <label class="form-check-label" for="isWorking">上班</label>
+                </div>
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">保存</button>
+            </div>
+        </form>
+        {% else %}
+        <p class="text-muted text-center py-4">暂无员工数据</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

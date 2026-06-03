@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}我的预约 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h2><i class="bi bi-calendar-check"></i> 我的预约</h2>
+    </div>
+    <div class="col-md-4">
+        <select class="form-select" onchange="location.href='?status=' + this.value">
+            <option value="all" {% if request.args.get('status') == 'all' or not request.args.get('status') %}selected{% endif %}>全部</option>
+            <option value="pending" {% if request.args.get('status') == 'pending' %}selected{% endif %}>待确认</option>
+            <option value="confirmed" {% if request.args.get('status') == 'confirmed' %}selected{% endif %}>已确认</option>
+            <option value="completed" {% if request.args.get('status') == 'completed' %}selected{% endif %}>已完成</option>
+            <option value="cancelled" {% if request.args.get('status') == 'cancelled' %}selected{% endif %}>已取消</option>
+        </select>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if appointments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>服务项目</th>
+                        <th>美容师</th>
+                        <th>预约日期</th>
+                        <th>时间段</th>
+                        <th>状态</th>
+                        <th>备注</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appointment in appointments %}
+                    <tr>
+                        <td>{{ appointment.service.name }}</td>
+                        <td>{{ appointment.staff.user.name if appointment.staff else '未指定' }}</td>
+                        <td>{{ appointment.appointment_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ appointment.time_slot }}</td>
+                        <td>
+                            {% if appointment.status == 'pending' %}
+                                <span class="badge bg-warning">待确认</span>
+                            {% elif appointment.status == 'confirmed' %}
+                                <span class="badge bg-success">已确认</span>
+                            {% elif appointment.status == 'completed' %}
+                                <span class="badge bg-info">已完成</span>
+                            {% else %}
+                                <span class="badge bg-secondary">已取消</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ appointment.remarks or '-' }}</td>
+                        <td>
+                            {% if appointment.status in ['pending', 'confirmed'] %}
+                            <a href="{{ url_for('customer_edit_appointment', appointment_id=appointment.id) }}"
+                               class="btn btn-sm btn-warning">改期</a>
+                            <a href="{{ url_for('cancel_appointment', appointment_id=appointment.id) }}"
+                               class="btn btn-sm btn-danger"
+                               onclick="return confirm('确定要取消此预约吗？')">
+                                取消
+                            </a>
+                            {% elif appointment.status == 'completed' %}
+                            {% if appointment.id in reviewed_ids %}
+                            <span class="badge bg-success">已评价</span>
+                            {% else %}
+                            <button class="btn btn-sm btn-success" onclick="toggleReviewForm({{ appointment.id }})">
+                                评价
+                            </button>
+                            {% endif %}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <!-- 内联评价表单 -->
+                    {% if appointment.status == 'completed' %}
+                    <tr id="reviewForm{{ appointment.id }}" style="display:none;">
+                        <td colspan="7" class="bg-light p-3">
+                            <form method="POST" action="{{ url_for('submit_review') }}" class="row g-3">
+                                <input type="hidden" name="appointment_id" value="{{ appointment.id }}">
+                                <input type="hidden" name="staff_id" value="{{ appointment.staff_id }}">
+                                
+                                <div class="col-md-3">
+                                    <label class="form-label">美容师</label>
+                                    <input type="text" class="form-control" value="{{ appointment.staff.user.name if appointment.staff else '未指定' }}" readonly>
+                                </div>
+                                
+                                <div class="col-md-2">
+                                    <label class="form-label">评分</label>
+                                    <select name="rating" class="form-select" required>
+                                        <option value="5">⭐⭐⭐⭐⭐</option>
+                                        <option value="4">⭐⭐⭐⭐</option>
+                                        <option value="3">⭐⭐⭐</option>
+                                        <option value="2">⭐⭐</option>
+                                        <option value="1">⭐</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-5">
+                                    <label class="form-label">评价内容</label>
+                                    <textarea name="content" class="form-control" rows="2" placeholder="请分享您的服务体验..."></textarea>
+                                </div>
+                                
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-success w-100">提交</button>
+                                    <button type="button" class="btn btn-secondary w-100 ms-1" onclick="toggleReviewForm({{ appointment.id }})">取消</button>
+                                </div>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+            <p>暂无预约记录</p>
+            <a href="{{ url_for('customer_appointment') }}" class="btn btn-primary">立即预约</a>
+        </div>
+        {{ appointments|length }}
+        {% endif %}
+
+        {% if pagination and pagination.pages > 1 %}
+        <div class="text-center text-muted small mt-3 mb-1">
+            显示第 {{ (pagination.page - 1) * 10 + 1 }}-{{ [pagination.page * 10, pagination.total] | min }} 条，共 {{ pagination.total }} 条
+        </div>
+        <nav>
+            <ul class="pagination justify-content-center pagination-sm">
+                <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                    <a class="page-link" href="?status={{ status_filter }}&page=1">&laquo;&laquo;</a>
+                </li>
+                <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                    <a class="page-link" href="?status={{ status_filter }}&page={{ pagination.prev_num }}">&laquo;</a>
+                </li>
+                {% if pagination.pages <= 10 %}
+                {% set start = 1 %}{% set end = pagination.pages %}
+                {% elif pagination.page <= 10 %}
+                {% set start = 1 %}{% set end = 10 %}
+                {% else %}
+                {% set start = pagination.page - 4 %}{% set end = [pagination.page + 5, pagination.pages] | min %}
+                {% endif %}
+                
+                {% if start > 1 %}<li class="page-item disabled"><span class="page-link">...</span></li>{% endif %}
+                {% for p in range(start, end + 1) %}
+                <li class="page-item {{ 'active' if p == pagination.page }}">
+                    <a class="page-link" href="?status={{ status_filter }}&page={{ p }}">{{ p }}</a>
+                </li>
+                {% endfor %}
+                {% if end < pagination.pages %}<li class="page-item disabled"><span class="page-link">...</span></li>{% endif %}
+                <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                    <a class="page-link" href="?status={{ status_filter }}&page={{ pagination.next_num }}">&raquo;</a>
+                </li>
+                <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                    <a class="page-link" href="?status={{ status_filter }}&page={{ pagination.pages }}">&raquo;&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function toggleReviewForm(appointmentId) {
+    const formRow = document.getElementById('reviewForm' + appointmentId);
+    if (formRow.style.display === 'none' || formRow.style.display === '') {
+        formRow.style.display = 'table-row';
+    } else {
+        formRow.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

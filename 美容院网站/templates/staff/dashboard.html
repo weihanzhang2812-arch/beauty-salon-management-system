@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}员工首页 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">👋 欢迎，{{ current_user.name }} ({{ '前台' if staff_info.position == 'receptionist' else '美容师' }})</h2>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">今日预约</h6>
+                        <h2 class="mb-0">{{ today_appointments }}</h2>
+                    </div>
+                    <i class="bi bi-calendar-day fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">本周预约</h6>
+                        <h2 class="mb-0">{{ week_appointments }}</h2>
+                    </div>
+                    <i class="bi bi-calendar-week fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card bg-info text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">工作状态</h6>
+                        <h5 class="mb-0">
+                            {% if staff_info.work_status == 'active' %}
+                                <span class="badge bg-light text-primary">工作中</span>
+                            {% else %}
+                                <span class="badge bg-light text-secondary">休息中</span>
+                            {% endif %}
+                        </h5>
+                    </div>
+                    <i class="bi bi-person-check fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 待处理预约 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> 待处理预约</h5>
+                <a href="{{ url_for('staff_appointments') }}" class="btn btn-sm btn-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if pending_appointments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>顾客</th>
+                                <th>服务项目</th>
+                                <th>预约日期</th>
+                                <th>时间段</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for apt in pending_appointments %}
+                            <tr>
+                                <td>{{ apt.customer.name }}</td>
+                                <td>{{ apt.service.name }}</td>
+                                <td>{{ apt.appointment_date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ apt.time_slot }}</td>
+                                <td>
+                                    {% if staff_info.position == 'receptionist' %}
+                                    <a href="{{ url_for('confirm_appointment', appointment_id=apt.id) }}" 
+                                       class="btn btn-sm btn-success">确认</a>
+                                    {% elif staff_info.position == 'beautician' and apt.staff_id == staff_info.id %}
+                                    <a href="{{ url_for('complete_service', appointment_id=apt.id) }}" 
+                                       class="btn btn-sm btn-primary">完成</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0">暂无待处理预约</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

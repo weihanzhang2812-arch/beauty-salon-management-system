@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}客流预测 - 美容院管理系统{% endblock %}
+{% block extra_css %}
+<style>
+    .pred-card {
+        border-radius: 12px;
+        padding: 16px;
+        text-align: center;
+        margin-bottom: 12px;
+    }
+    .pred-card.weekend { background: #fff3e0; border: 1px solid #ffcc80; }
+    .pred-card.weekday { background: #e8f4fd; border: 1px solid #b3d9ff; }
+    .pred-number { font-size: 2rem; font-weight: 300; }
+    .confidence-high { color: #27ae60; }
+    .confidence-mid { color: #f39c12; }
+    .confidence-low { color: #95a5a6; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-graph-up-arrow me-2"></i>客流预测分析</h4>
+    <span class="text-muted">基于移动平均和趋势分析算法 | 历史30天数据建模</span>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card mb-4">
+            <div class="card-header"><strong>未来7天客流预测</strong></div>
+            <div class="card-body">
+                {% if daily %}
+                <canvas id="flowChart" height="180" class="mb-3"></canvas>
+                <div class="row g-3">
+                    {% for d in daily %}
+                    <div class="col">
+                        <div class="pred-card {% if '六' in d.weekday or '日' in d.weekday %}weekend{% else %}weekday{% endif %}">
+                            <small class="text-muted">{{ d.date[-5:] }} {{ d.weekday }}</small>
+                            <div class="pred-number">{{ "%.1f"|format(d.predicted_count) }}</div>
+                            <small>人</small>
+                            <br>
+                            <small class="{% if d.confidence == '高' %}confidence-high{% elif d.confidence == '中' %}confidence-mid{% else %}confidence-low{% endif %}">
+                                置信度: {{ d.confidence }}
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">暂无足够历史数据进行预测</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card mb-4">
+            <div class="card-header"><strong>明日分时段预测</strong></div>
+            <div class="card-body">
+                {% if hourly %}
+                <table class="table table-sm">
+                    <thead><tr><th>时段</th><th>预计客流</th><th>历史均值</th></tr></thead>
+                    <tbody>
+                    {% for h in hourly %}
+                    <tr>
+                        <td>{{ h.time_slot }}</td>
+                        <td><strong>{{ "%.1f"|format(h.predicted_count) }}</strong></td>
+                        <td class="text-muted">{{ "%.1f"|format(h.avg_historical) }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="p-3 bg-light rounded">
+    {% if daily %}
+        {% set avg_flow = (daily | sum(attribute='predicted_count') / daily | length) | round(0, 'floor') | int %}
+        {% set peak_slot = hourly | max(attribute='predicted_count') %}
+        {% set beauticians_needed = ((peak_slot.predicted_count / 2.5) | round(0, 'ceil') | int) if hourly else 3 %}
+        <div class="row">
+            <div class="col-md-7">
+                <strong>数据解读：</strong>
+                预测期内日均客流约 <strong>{{ avg_flow }} 人/天</strong>。
+                {% if hourly %}
+                明日高峰时段 <strong>{{ peak_slot.time_slot }}</strong>（预计 {{ "%.1f"|format(peak_slot.predicted_count) }} 人）。
+                {% endif %}
+            </div>
+            <div class="col-md-5">
+                <strong>人员安排建议：</strong>
+                每时段建议安排 <strong>{{ beauticians_needed }} 名</strong>美容师在岗
+                （按每位美容师可接待 2-3 人/时段估算）。
+                高峰时段可安排全员，低谷时段可轮休。
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById("flowChart"), {
+    type: "line",
+    data: {
+        labels: [{% for d in daily %}"{{ d.date[-5:] }} {{ d.weekday }}"{% if not loop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            label: "预测客流",
+            data: [{% for d in daily %}{{ d.predicted_count }}{% if not loop.last %},{% endif %}{% endfor %}],
+            borderColor: "#2980b9",
+            backgroundColor: "rgba(41,128,185,0.08)",
+            fill: true,
+            tension: 0.4,
+            pointRadius: 5,
+            pointBackgroundColor: "#2980b9",
+            borderWidth: 2
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            y: { title: { display: true, text: "预计人数" }, beginAtZero: true, ticks: { stepSize: 2 } },
+            x: { title: { display: true, text: "日期" } }
+        }
+    }
+});
+</script>
+{% endblock %}

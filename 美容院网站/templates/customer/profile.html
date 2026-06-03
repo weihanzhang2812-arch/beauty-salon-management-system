@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}会员中心 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-person"></i> 会员中心</h2>
+    </div>
+</div>
+
+<!-- 会员信息卡片 -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card bg-primary bg-gradient text-white h-100">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-star-fill"></i> 会员信息</h5>
+                <hr>
+                <p class="mb-2"><strong>姓名：</strong>{{ current_user.name }}</p>
+                <p class="mb-2"><strong>手机号：</strong>{{ current_user.phone }}</p>
+                <p class="mb-2"><strong>会员等级：</strong>{{ current_user.level.name if current_user.level else '普通会员' }}</p>
+                <p class="mb-2"><strong>折扣率：</strong>{{ "%.1f"|format((current_user.level.discount_rate * 10) if current_user.level else 10) }}折</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-star fs-1 mb-2"></i>
+                <h3 class="mb-0">{{ current_user.points }}</h3>
+                <p class="mb-0">积分余额</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-wallet2 fs-1 mb-2"></i>
+                <h3 class="mb-0">¥{{ "%.2f"|format(current_user.balance) }}</h3>
+                <p class="mb-0">账户余额</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 个人信息设置 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-gear"></i> 个人信息设置</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('update_profile') }}" enctype="multipart/form-data">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">昵称</label>
+                            <input type="text" name="nickname" class="form-control" 
+                                   value="{{ current_user.nickname or current_user.name }}" 
+                                   placeholder="请输入昵称">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">手机号</label>
+                            <input type="tel" name="phone" class="form-control" 
+                                   value="{{ current_user.phone }}" 
+                                   placeholder="请输入手机号">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">生日</label>
+                            <input type="date" name="birthday" class="form-control" 
+                                   value="{{ current_user.birthday.strftime('%Y-%m-%d') if current_user.birthday else '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">头像</label>
+                            <div class="d-flex align-items-center gap-3">
+                                {% if current_user.avatar %}
+                                <img src="/{{ current_user.avatar }}"
+                                     class="rounded-circle" width="64" height="64" style="object-fit:cover; border: 2px solid #dce8f4;">
+                                {% else %}
+                                <div class="rounded-circle bg-light d-flex align-items-center justify-content-center"
+                                     style="width:64px;height:64px;border:2px solid #dce8f4;color:#b0c8d8;font-size:1.5rem;">
+                                    <i class="bi bi-person"></i>
+                                </div>
+                                {% endif %}
+                                <input type="file" name="avatar" class="form-control" accept="image/*">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-primary">保存修改</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 修改密码 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-key"></i> 修改密码</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('change_password') }}">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">原密码</label>
+                            <input type="password" name="old_password" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">新密码</label>
+                            <input type="password" name="new_password" class="form-control" required minlength="6">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">确认新密码</label>
+                            <input type="password" name="confirm_password" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-warning">修改密码</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 消费记录 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-receipt"></i> 最近消费记录</h5>
+            </div>
+            <div class="card-body">
+                {% if consumptions %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>消费时间</th>
+                                <th>金额</th>
+                                <th>支付方式</th>
+                                <th>获得积分</th>
+                                <th>折扣</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in consumptions %}
+                            <tr>
+                                <td>{{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>¥{{ "%.2f"|format(c.amount) }}</td>
+                                <td>
+                                    {% if c.payment_method == 'cash' %}现金
+                                    {% elif c.payment_method == 'wechat' %}微信
+                                    {% elif c.payment_method == 'alipay' %}支付宝
+                                    {% else %}余额
+                                    {% endif %}
+                                </td>
+                                <td>+{{ c.points_earned }}</td>
+                                <td>¥{{ "%.2f"|format(c.discount) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">暂无消费记录</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 充值记录 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-wallet"></i> 充值记录</h5>
+            </div>
+            <div class="card-body">
+                {% if recharges %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>充值时间</th>
+                                <th>充值金额</th>
+                                <th>赠送金额</th>
+                                <th>支付方式</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in recharges %}
+                            <tr>
+                                <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>¥{{ "%.2f"|format(r.amount) }}</td>
+                                <td class="text-success">+¥{{ "%.2f"|format(r.bonus) }}</td>
+                                <td>
+                                    {% if r.payment_method == 'cash' %}现金
+                                    {% elif r.payment_method == 'wechat' %}微信
+                                    {% elif r.payment_method == 'alipay' %}支付宝
+                                    {% else %}其他
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">暂无充值记录</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

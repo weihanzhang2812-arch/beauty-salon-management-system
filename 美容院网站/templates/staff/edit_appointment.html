@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}预约改期 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-pencil-square"></i> 预约改期</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    <!-- 顾客信息（只读，不会丢） -->
+                    <div class="mb-3">
+                        <label class="form-label">顾客</label>
+                        <input type="text" class="form-control fw-bold" value="{{ appointment.customer.name }} ({{ appointment.customer.phone }})" readonly>
+                    </div>
+
+                    <!-- 当前预约信息 -->
+                    <div class="mb-3">
+                        <label class="form-label">当前预约</label>
+                        <div class="alert alert-light border mb-0">
+                            <div class="row">
+                                <div class="col-sm-4"><strong>项目：</strong>{{ appointment.service.name }}</div>
+                                <div class="col-sm-4"><strong>美容师：</strong>{{ appointment.staff.user.name if appointment.staff else '未指定' }}</div>
+                                <div class="col-sm-4"><strong>当前：</strong>{{ appointment.appointment_date.strftime('%Y-%m-%d') }} {{ appointment.time_slot }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 新日期 -->
+                    <div class="mb-3">
+                        <label for="appointment_date" class="form-label">新日期 *</label>
+                        <input type="date" class="form-control" id="appointment_date" name="appointment_date"
+                               value="{{ request.form.get('appointment_date', '') or appointment.appointment_date.strftime('%Y-%m-%d') }}"
+                               min="{{ today }}" required>
+                    </div>
+
+                    <!-- 新时间段（全选项） -->
+                    <div class="mb-3">
+                        <label for="time_slot" class="form-label">新时间段 *</label>
+                        <select class="form-select" id="time_slot" name="time_slot" required>
+                            {% set current_slot = '' if clear_slot else (request.form.get('time_slot', '') or appointment.time_slot) %}
+                            {% for slot in ['09:00-10:00','10:00-11:00','11:00-12:00','13:00-14:00','14:00-15:00','15:00-16:00','16:00-17:00','17:00-18:00','18:00-19:00','19:00-20:00'] %}
+                            <option value="{{ slot }}" {% if current_slot == slot %}selected{% endif %}>{{ slot }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">灰色时段可能已被他人预约</small>
+                    </div>
+
+                    <!-- 更换美容师 -->
+                    <div class="mb-3">
+                        <label for="staff_id" class="form-label">更换美容师（可选）</label>
+                        <select class="form-select" id="staff_id" name="staff_id">
+                            <option value="">保持当前美容师</option>
+                            {% for staff in staff_list %}
+                            <option value="{{ staff.id }}" {% if (request.form.get('staff_id', '') or appointment.staff_id|string) == staff.id|string %}selected{% endif %}>
+                                {{ staff.user.name }} - {{ staff.specialty or '美容师' }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-fill">
+                            <i class="bi bi-check-circle"></i> 确认修改
+                        </button>
+                        <a href="{{ url_for('staff_appointments') }}" class="btn btn-secondary flex-fill">
+                            取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

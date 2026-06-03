@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}美容院管理系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* 菜单栏 */
+        .navbar { padding-top: 4px; padding-bottom: 4px; }
+        .navbar-brand { font-size: 1.1rem; }
+        .navbar .nav-link { font-size: 0.93rem; padding: 6px 10px !important; }
+        .navbar .nav-link i { font-size: 0.9rem; margin-right: 3px; }
+        .navbar .badge { font-size: 0.65rem; padding: 2px 6px; }
+        /* 顾客菜单项多，缩小 */
+        .role-customer .navbar .nav-link { font-size: 0.85rem; padding: 5px 7px !important; }
+        .role-customer .navbar .nav-link i { font-size: 0.8rem; margin-right: 1px; }
+        @media (max-width: 992px) {
+            .navbar .nav-link { padding: 8px 12px !important; }
+        }
+        /* 主内容区 */
+        main.container { font-size: 1.05rem; }
+        main.container h4, main.container .h4 { font-size: 1.35rem; }
+        main.container h5, main.container .h5 { font-size: 1.2rem; }
+        main.container .card-body { font-size: 0.98rem; }
+        main.container .form-label { font-size: 0.95rem; }
+        main.container .btn { font-size: 0.93rem; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary role-{{ current_user.role }}">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{% if current_user.role == 'customer' %}{{ url_for('customer_dashboard') }}{% elif current_user.role == 'staff' %}{{ url_for('staff_dashboard') }}{% else %}{{ url_for('manager_dashboard') }}{% endif %}">
+                💆 美容院管理
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    {% if current_user.role == 'customer' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('customer_dashboard') }}"><i class="bi bi-house"></i> 首页</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('customer_services') }}"><i class="bi bi-grid"></i> 服务项目</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('customer_beauticians') }}"><i class="bi bi-people"></i> 美容师</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('customer_appointment') }}"><i class="bi bi-calendar-plus"></i> 在线预约</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('customer_my_appointments') }}"><i class="bi bi-calendar-check"></i> 我的预约</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('customer_recommendations') }}"><i class="bi bi-lightbulb"></i> 智能推荐</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('ai_chat_page') }}"><i class="bi bi-robot"></i> AI客服</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('customer_notifications') }}">
+                                <i class="bi bi-bell"></i> 消息
+                                {% if unread_notif_count > 0 %}
+                                <span class="badge bg-danger rounded-pill ms-1">{{ unread_notif_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('customer_profile') }}"><i class="bi bi-person"></i> 会员中心</a>
+                        </li>
+                    {% elif current_user.role == 'staff' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('staff_dashboard') }}"><i class="bi bi-house"></i> 首页</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('staff_appointments') }}"><i class="bi bi-calendar"></i> 预约管理</a>
+                        </li>
+                        {% if staff_info.position == 'receptionist' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('staff_members') }}"><i class="bi bi-people"></i> 会员管理</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('staff_checkout') }}"><i class="bi bi-cash"></i> 收银结算</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('staff_receptionist_stats') }}"><i class="bi bi-clipboard-data"></i> 前台统计</a>
+                        </li>
+                        {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('staff_performance') }}"><i class="bi bi-graph-up"></i> 业绩查看</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('staff_reviews') }}"><i class="bi bi-star"></i> 我的评价</a>
+                        </li>
+                        {% endif %}
+                    {% elif current_user.role == 'manager' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('manager_dashboard') }}"><i class="bi bi-house"></i> 首页</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('manager_employees') }}"><i class="bi bi-people"></i> 员工管理</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('manager_schedules') }}"><i class="bi bi-calendar-week"></i> 排班管理</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('manager_services') }}"><i class="bi bi-grid"></i> 服务管理</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('manager_levels') }}"><i class="bi bi-star"></i> 会员等级</a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-graph-up"></i> 数据分析
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{{ url_for('manager_reports') }}"><i class="bi bi-bar-chart me-1"></i>数据报表</a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('manager_enhanced_analysis') }}"><i class="bi bi-clipboard-data me-1"></i>增强分析</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('manager_churn_analysis') }}"><i class="bi bi-exclamation-diamond me-1"></i>流失预警</a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('manager_flow_prediction') }}"><i class="bi bi-graph-up-arrow me-1"></i>客流预测</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('manager_settings') }}"><i class="bi bi-gear"></i> 系统设置</a>
+                        </li>
+                    {% endif %}
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> {{ current_user.name }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><span class="dropdown-item-text text-muted small">
+                                {% if current_user.role == 'customer' %}
+                                    会员 | 积分: {{ current_user.points }} | 余额: ¥{{ "%.2f"|format(current_user.balance) }}
+                                {% else %}
+                                    {{ '店长' if current_user.role == 'manager' else '员工' }}
+                                {% endif %}
+                            </span></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right"></i> 退出登录</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 消息提示 -->
+    <div class="container mt-3">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- 主要内容 -->
+    <main class="container my-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-light py-4 mt-5">
+        <div class="container text-center text-muted">
+            <p class="mb-0">&copy; 2026 美容院管理系统 | Beauty Salon Management System</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <!-- CSRF Token 自动注入所有 POST 表单 -->
+    {% if csrf_token %}
+    <script>
+    (function() {
+        var token = '{{ csrf_token }}';
+        document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(function(f) {
+            if (!f.querySelector('input[name="_csrf_token"]')) {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = '_csrf_token';
+                input.value = token;
+                f.appendChild(input);
+            }
+        });
+        // 预约取消等 GET 链接需要确认
+        document.querySelectorAll('a[href*="/cancel_appointment/"]').forEach(function(a) {
+            a.addEventListener('click', function(e) {
+                if (!confirm('确定要取消此预约吗？')) {
+                    e.preventDefault();
+                }
+            });
+        });
+    })();
+    </script>
+    {% endif %}
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

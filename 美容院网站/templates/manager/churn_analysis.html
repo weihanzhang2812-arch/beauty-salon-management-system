@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}流失预警 - 美容院管理系统{% endblock %}
+{% block extra_css %}
+<style>
+    .risk-high { color: #e74c3c; font-weight: 600; }
+    .risk-medium { color: #f39c12; font-weight: 600; }
+    .risk-low { color: #27ae60; font-weight: 600; }
+    .stat-card { border-radius: 12px; padding: 18px; text-align: center; }
+    .stat-card.high { background: #ffeaea; border: 1px solid #f5c6cb; }
+    .stat-card.medium { background: #fff8e1; border: 1px solid #ffe082; }
+    .stat-card.low { background: #e8f8e8; border: 1px solid #b7e4b7; }
+    .stat-card.total { background: #e8f4fd; border: 1px solid #b3d9ff; }
+    .stat-number { font-size: 1.8rem; font-weight: 300; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-graph-down me-2"></i>客户流失预警分析</h4>
+    <span class="text-muted">基于消费时间、频率、金额、互动四维度综合评分</span>
+</div>
+
+{% if churn_data %}
+    {% set high_risk = churn_data | selectattr('risk_level', 'equalto', 'high') | list %}
+    {% set medium_risk = churn_data | selectattr('risk_level', 'equalto', 'medium') | list %}
+    {% set low_risk = churn_data | selectattr('risk_level', 'equalto', 'low') | list %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card total">
+                <div class="stat-number">{{ churn_data | length }}</div>
+                <small class="text-muted">总评估客户</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card high">
+                <div class="stat-number risk-high">{{ high_risk | length }}</div>
+                <small>高风险 (评分 >= 0.6)</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card medium">
+                <div class="stat-number risk-medium">{{ medium_risk | length }}</div>
+                <small>中风险 (0.35 - 0.6)</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card low">
+                <div class="stat-number risk-low">{{ low_risk | length }}</div>
+                <small>低风险 (< 0.35)</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- 风险评分分布图 -->
+    <div class="card mb-4">
+        <div class="card-header"><h6 class="mb-0"><i class="bi bi-bar-chart me-2"></i>风险评分分布</h6></div>
+        <div class="card-body">
+            <canvas id="churnDistChart" height="80"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>客户</th>
+                        <th>手机号</th>
+                        <th>评分</th>
+                        <th>等级</th>
+                        <th>累计消费</th>
+                        <th>预约数</th>
+                        <th>建议措施</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in churn_data %}
+                    <tr>
+                        <td><strong>{{ c.name }}</strong></td>
+                        <td>{{ c.phone }}</td>
+                        <td>{{ "%.2f"|format(c.risk_score) }}</td>
+                        <td>
+                            {% if c.risk_level == 'high' %}
+                            <span class="badge bg-danger">高风险</span>
+                            {% elif c.risk_level == 'medium' %}
+                            <span class="badge bg-warning text-dark">中风险</span>
+                            {% else %}
+                            <span class="badge bg-success">低风险</span>
+                            {% endif %}
+                        </td>
+                        <td>¥{{ "%.0f"|format(c.total_spent) }}</td>
+                        <td>{{ c.appointment_count }}次</td>
+                        <td>
+                            {% if c.risk_level == 'high' %}
+                                {% if c.total_spent > 2000 %}
+                                <span class="suggestion-badge urgent">高价值客户流失，建议店长亲自联系</span>
+                                {% else %}
+                                <span class="suggestion-badge normal">发送优惠活动信息</span>
+                                {% endif %}
+                            {% elif c.risk_level == 'medium' %}
+                                {% if c.total_spent > 1000 %}
+                                <span class="suggestion-badge vip">中风险VIP，推送专属优惠</span>
+                                {% else %}
+                                <span class="suggestion-badge normal">定期推送活动通知</span>
+                                {% endif %}
+                            {% else %}
+                            <span class="suggestion-badge normal">活跃客户，常规维护</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 措施说明 -->
+    <div class="card mt-4">
+        <div class="card-header bg-light"><h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>建议措施说明</h6></div>
+        <div class="card-body small">
+            <table class="table table-sm table-borderless mb-0">
+                <thead><tr><th>风险等级</th><th>VIP等级</th><th>建议措施</th><th>原因</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td><span class="badge bg-danger">高风险</span></td>
+                        <td>钻石/金卡</td>
+                        <td><strong>店长亲自联系</strong></td>
+                        <td>高价值客户流失将造成较大营收损失，需店长出面维护关系，了解流失原因并提供个性化挽回方案</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge bg-danger">高风险</span></td>
+                        <td>银卡/普通</td>
+                        <td><strong>发送优惠活动信息</strong></td>
+                        <td>通过优惠券、折扣活动吸引回流，降低决策门槛，批量触达成本较低</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge bg-warning text-dark">中风险</span></td>
+                        <td>钻石/金卡</td>
+                        <td><strong>推送专属优惠</strong></td>
+                        <td>VIP客户已有消费习惯但近期活跃度下降，专属优惠可增强忠诚度，防止继续滑向高风险</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge bg-warning text-dark">中风险</span></td>
+                        <td>银卡/普通</td>
+                        <td><strong>定期推送活动通知</strong></td>
+                        <td>消费频率偏低但尚未完全流失，通过定期触达保持品牌印象，引导再次到店</td>
+                    </tr>
+                    <tr>
+                        <td><span class="badge bg-success">低风险</span></td>
+                        <td>全部</td>
+                        <td><strong>常规维护</strong></td>
+                        <td>近期有消费记录，保持正常服务体验和定期活动推送即可</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% else %}
+<div class="text-center py-5 text-muted">
+    <i class="bi bi-shield-check fs-1 d-block mb-3"></i>
+    <p>暂无流失风险数据</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById('churnDistChart'), {
+    type: 'bar',
+    data: {
+        labels: ['0-0.2 低危', '0.2-0.4', '0.4-0.6 中危', '0.6-0.8 高危', '0.8-1.0'],
+        datasets: [{
+            label: '客户人数',
+            data: [{{ distribution['0.0-0.2'] }}, {{ distribution['0.2-0.4'] }}, {{ distribution['0.4-0.6'] }}, {{ distribution['0.6-0.8'] }}, {{ distribution['0.8-1.0'] }}],
+            backgroundColor: ['#27ae60', '#2ecc71', '#f39c12', '#e74c3c', '#c0392b'],
+            borderRadius: 6,
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: { title: { display: true, text: '客户人数' }, beginAtZero: true, ticks: { stepSize: 5 } },
+            x: { title: { display: true, text: '风险评分区间' } }
+        }
+    }
+});
+</script>
+{% endblock %}

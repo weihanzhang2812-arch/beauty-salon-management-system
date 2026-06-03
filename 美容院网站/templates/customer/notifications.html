@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}消息中心 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0"><i class="bi bi-bell"></i> 消息中心</h4>
+            <span class="d-flex gap-2">
+                {% if unread_count > 0 %}
+                <a href="{{ url_for('mark_all_notifications_read') }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-check-all"></i> 全部已读
+                </a>
+                {% endif %}
+                <span class="badge bg-danger fs-6">{{ unread_count }} 条未读</span>
+            </span>
+        </div>
+
+        {% if notifications %}
+            {% for notif in notifications %}
+            <div class="card mb-3 shadow-sm {% if not notif.is_read %}border-start border-4 border-primary{% endif %}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                {% if notif.type == 'appointment' %}
+                                <i class="bi bi-calendar-check text-primary"></i>
+                                {% elif notif.type == 'promotion' %}
+                                <i class="bi bi-gift text-danger"></i>
+                                {% else %}
+                                <i class="bi bi-info-circle text-info"></i>
+                                {% endif %}
+                                <strong>{{ notif.title }}</strong>
+                                {% if not notif.is_read %}
+                                <span class="badge bg-primary rounded-pill">新</span>
+                                {% endif %}
+                            </div>
+                            <p class="mb-2">{{ notif.content }}</p>
+                            <small class="text-muted">
+                                {{ notif.created_at.strftime('%Y-%m-%d %H:%M') if notif.created_at else '' }}
+                            </small>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-2">
+                        {% if not notif.is_read %}
+                        <a href="{{ url_for('mark_notification_read', notif_id=notif.id) }}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-check2"></i> 标记已读
+                        </a>
+                        {% endif %}
+                        {% if '调整' in notif.content and '已确认' not in notif.content %}
+                        <a href="{{ url_for('agree_notification', notif_id=notif.id) }}" class="btn btn-sm btn-success">
+                            <i class="bi bi-hand-thumbs-up"></i> 同意改期
+                        </a>
+                        <a href="{{ url_for('customer_my_appointments') }}" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-hand-thumbs-down"></i> 不同意（取消预约）
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- 分页 -->
+            {% if pagination.pages > 1 %}
+            <div class="text-center text-muted small mt-3 mb-1">
+                显示第 {{ (pagination.page - 1) * 10 + 1 }}-{{ [pagination.page * 10, pagination.total] | min }} 条，共 {{ pagination.total }} 条
+            </div>
+            <nav>
+                <ul class="pagination justify-content-center pagination-sm">
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="?page=1">«</a>
+                    </li>
+                    <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                        <a class="page-link" href="?page={{ pagination.prev_num }}">‹</a>
+                    </li>
+                    {% if pagination.pages <= 10 %}
+                {% set start = 1 %}{% set end = pagination.pages %}
+                {% elif pagination.page <= 10 %}
+                {% set start = 1 %}{% set end = 10 %}
+                {% else %}
+                {% set start = pagination.page - 4 %}{% set end = [pagination.page + 5, pagination.pages] | min %}
+                {% endif %}
+                    
+                    {% if start > 1 %}<li class="page-item disabled"><span class="page-link">...</span></li>{% endif %}
+                    {% for p in range(start, end + 1) %}
+                    <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="?page={{ p }}">{{ p }}</a>
+                    </li>
+                    {% endfor %}
+                    {% if end < pagination.pages %}<li class="page-item disabled"><span class="page-link">...</span></li>{% endif %}
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="?page={{ pagination.next_num }}">›</a>
+                    </li>
+                    <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                        <a class="page-link" href="?page={{ pagination.pages }}">»</a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-bell-slash fs-1 d-block mb-3"></i>
+            <p class="fs-5">暂无消息</p>
+            <p>当预约有变动或收到优惠通知时，消息会出现在这里</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

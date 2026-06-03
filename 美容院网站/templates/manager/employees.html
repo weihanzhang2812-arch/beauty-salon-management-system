@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}员工管理 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <h2><i class="bi bi-people"></i> 员工管理</h2>
+    </div>
+    <div class="col-md-4">
+        <form method="GET" class="d-flex">
+            <input type="text" name="search" class="form-control me-2" placeholder="搜索姓名或手机号"
+                   value="{{ search }}">
+            <button type="submit" class="btn btn-primary">搜索</button>
+        </form>
+    </div>
+    <div class="col-md-4 text-end">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
+            <i class="bi bi-plus-circle"></i> 添加员工
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if employees %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>姓名</th>
+                        <th>手机号</th>
+                        <th>职位</th>
+                        <th>入职日期</th>
+                        <th>专长</th>
+                        <th>工作状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in employees %}
+                    <tr id="emp-row-{{ emp.id }}">
+                        <td>{{ emp.user.name }}</td>
+                        <td>{{ emp.user.phone }}</td>
+                        <td>
+                            {% if emp.position == 'receptionist' %}前台
+                            {% elif emp.position == 'manager' %}店长
+                            {% else %}美容师
+                            {% endif %}
+                        </td>
+                        <td>{{ emp.hire_date.strftime('%Y-%m-%d') if emp.hire_date else '-' }}</td>
+                        <td>{{ emp.specialty or '-' }}</td>
+                        <td>
+                            {% if emp.work_status == 'active' %}
+                                <span class="badge bg-success">在职</span>
+                            {% elif emp.work_status == 'on_leave' %}
+                                <span class="badge bg-warning">请假</span>
+                            {% else %}
+                                <span class="badge bg-secondary">离职</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="javascript:void(0)" class="btn btn-sm btn-primary" 
+                               onclick="showEmpEditForm({{ emp.id }}, '{{ emp.user.name }}', '{{ emp.position }}', '{{ emp.hire_date.strftime('%Y-%m-%d') if emp.hire_date else '' }}', '{{ emp.specialty or '' }}', '{{ emp.work_status }}')">
+                                编辑
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 内联编辑表单 -->
+        <div id="empEditFormContainer" style="display:none; margin-top:20px; padding:20px; background:#e7f3ff; border-radius:8px;">
+            <h5>编辑员工信息</h5>
+            <form method="POST" action="" id="empEditForm">
+                <input type="hidden" name="staff_id" id="emp_form_id">
+                
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">姓名</label>
+                        <input type="text" class="form-control" id="emp_form_name" readonly>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">职位</label>
+                        <select name="position" id="emp_form_position" class="form-select" required>
+                            <option value="receptionist">前台</option>
+                            <option value="beautician">美容师</option>
+                            <option value="manager">店长</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">入职日期</label>
+                        <input type="date" name="hire_date" id="emp_form_hire_date" class="form-control">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">工作状态</label>
+                        <select name="work_status" id="emp_form_status" class="form-select" required>
+                            <option value="active">在职</option>
+                            <option value="on_leave">请假</option>
+                            <option value="resigned">离职</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">专长技能</label>
+                    <input type="text" name="specialty" id="emp_form_specialty" class="form-control" placeholder="如：面部护理、美甲等">
+                </div>
+                
+                <div class="text-end">
+                    <button type="button" class="btn btn-secondary me-2" onclick="hideEmpEditForm()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+        
+        {% else %}
+        <p class="text-muted text-center py-4">暂无员工数据</p>
+        {% endif %}
+
+        {% if pagination and pagination.pages > 1 %}
+        <div class="text-center text-muted small mt-3 mb-1">
+            显示第 {{ (pagination.page - 1) * 10 + 1 }}-{{ [pagination.page * 10, pagination.total] | min }} 条，共 {{ pagination.total }} 条
+        </div>
+        <nav>
+            <ul class="pagination justify-content-center pagination-sm">
+                <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                    <a class="page-link" href="?page=1&search={{ search }}">«</a>
+                </li>
+                <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                    <a class="page-link" href="?page={{ pagination.prev_num }}&search={{ search }}">‹</a>
+                </li>
+                {% if pagination.pages <= 10 %}
+                {% set start = 1 %}{% set end = pagination.pages %}
+                {% elif pagination.page <= 10 %}
+                {% set start = 1 %}{% set end = 10 %}
+                {% else %}
+                {% set start = pagination.page - 4 %}{% set end = [pagination.page + 5, pagination.pages] | min %}
+                {% endif %}
+                
+                {% if start > 1 %}<li class="page-item disabled"><span class="page-link">...</span></li>{% endif %}
+                {% for p in range(start, end + 1) %}
+                <li class="page-item {{ 'active' if p == pagination.page }}">
+                    <a class="page-link" href="?page={{ p }}&search={{ search }}">{{ p }}</a>
+                </li>
+                {% endfor %}
+                {% if end < pagination.pages %}<li class="page-item disabled"><span class="page-link">...</span></li>{% endif %}
+                <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                    <a class="page-link" href="?page={{ pagination.next_num }}&search={{ search }}">›</a>
+                </li>
+                <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                    <a class="page-link" href="?page={{ pagination.pages }}&search={{ search }}">»</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 添加员工模态框 -->
+<div class="modal fade" id="addEmployeeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('add_employee') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">添加员工</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">姓名 *</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">手机号 *</label>
+                        <input type="tel" name="phone" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">密码（默认123456）</label>
+                        <input type="password" name="password" class="form-control" value="123456">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">职位 *</label>
+                        <select name="position" class="form-select" required>
+                            <option value="receptionist">前台</option>
+                            <option value="beautician">美容师</option>
+                            <option value="manager">店长</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">入职日期 *</label>
+                        <input type="date" name="hire_date" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">专长技能</label>
+                        <input type="text" name="specialty" class="form-control" placeholder="如：面部护理、美甲等">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// 员工编辑表单
+function showEmpEditForm(id, name, position, hireDate, specialty, status) {
+    document.getElementById('empEditForm').action = '/manager/update_employee/' + id;
+    document.getElementById('emp_form_id').value = id;
+    document.getElementById('emp_form_name').value = name;
+    document.getElementById('emp_form_position').value = position;
+    document.getElementById('emp_form_hire_date').value = hireDate;
+    document.getElementById('emp_form_specialty').value = specialty;
+    document.getElementById('emp_form_status').value = status;
+    
+    document.getElementById('empEditFormContainer').style.display = 'block';
+    document.getElementById('empEditFormContainer').scrollIntoView({behavior: 'smooth'});
+}
+
+function hideEmpEditForm() {
+    document.getElementById('empEditFormContainer').style.display = 'none';
+}
+
+document.getElementById('empEditForm').addEventListener('submit', function() {
+    setTimeout(function() {
+        hideEmpEditForm();
+    }, 200);
+});
+</script>
+{% endblock %}

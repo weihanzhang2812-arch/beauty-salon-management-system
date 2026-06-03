@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}服务项目管理 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <h2><i class="bi bi-grid"></i> 服务项目管理</h2>
+    </div>
+    <div class="col-md-4">
+        <form method="GET" class="d-flex">
+            <input type="text" name="q" class="form-control me-2" placeholder="搜索服务名称或描述..." value="{{ search or '' }}">
+            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+            {% if search %}<a href="?" class="btn btn-outline-secondary ms-1"><i class="bi bi-x-lg"></i></a>{% endif %}
+        </form>
+    </div>
+    <div class="col-md-4 text-end">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addServiceModal">
+            <i class="bi bi-plus-circle"></i> 添加项目
+        </button>
+    </div>
+</div>
+
+{% if search %}
+<div class="alert alert-info py-2 mb-3">
+    <i class="bi bi-search"></i> 搜索 "<strong>{{ search }}</strong>" — 找到 {{ services|length }} 个结果
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-body">
+        {% if services %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>项目名称</th>
+                        <th>分类</th>
+                        <th>时长</th>
+                        <th>原价</th>
+                        <th>会员价</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for service in services %}
+                    <tr>
+                        <td>
+                            <strong>{{ service.name }}</strong>
+                            <br>
+                            <small class="text-muted">{{ service.description or '无描述' }}</small>
+                        </td>
+                        <td>{{ service.category.name }}</td>
+                        <td>{{ service.duration }}分钟</td>
+                        <td>¥{{ "%.2f"|format(service.price_original) }}</td>
+                        <td class="text-success">¥{{ "%.2f"|format(service.price_member) }}</td>
+                        <td>
+                            {% if service.status == 'active' %}
+                                <span class="badge bg-success">上架</span>
+                            {% else %}
+                                <span class="badge bg-secondary">下架</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if service.status == 'active' %}
+                                <a href="{{ url_for('toggle_service', service_id=service.id) }}" 
+                                   class="btn btn-sm btn-warning" 
+                                   onclick="return confirm('确认下架该项目？下架后顾客将无法预约')">
+                                    <i class="bi bi-arrow-down-circle"></i> 下架
+                                </a>
+                            {% else %}
+                                <a href="{{ url_for('toggle_service', service_id=service.id) }}" 
+                                   class="btn btn-sm btn-success">
+                                    <i class="bi bi-arrow-up-circle"></i> 上架
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-center py-4">暂无服务项目</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 添加服务项目模态框 -->
+<div class="modal fade" id="addServiceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('add_service') }}" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title">添加服务项目</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">项目名称 *</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">项目描述</label>
+                        <textarea name="description" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">时长（分钟）*</label>
+                        <input type="number" name="duration" class="form-control" required min="15">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">原价 *</label>
+                        <input type="number" step="0.01" name="price_original" class="form-control" required min="0">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">会员价 *</label>
+                        <input type="number" step="0.01" name="price_member" class="form-control" required min="0">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">项目图片（可选）</label>
+                        <input type="file" name="image_file" class="form-control" accept="image/*">
+                        <small class="text-muted">支持 jpg/png/gif/webp，最大 2MB。或填图片链接：</small>
+                        <input type="url" name="image_url" class="form-control mt-1" placeholder="https://... 已有链接可跳过上传">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">所属分类 *</label>
+                        <select name="category_id" class="form-select" required>
+                            {% for category in categories %}
+                            <option value="{{ category.id }}">{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

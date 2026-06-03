@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}改期预约 - 美容院管理系统{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-warning"><h5 class="mb-0">修改预约时间</h5></div>
+            <div class="card-body">
+                <p><strong>项目：</strong>{{ appointment.service.name }}</p>
+                <p><strong>美容师：</strong>{{ appointment.staff.user.name if appointment.staff else '未指定' }}</p>
+                <p><strong>原时间：</strong>{{ appointment.appointment_date }} {{ appointment.time_slot }}</p>
+                <hr>
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">新日期</label>
+                        <input type="date" name="appointment_date" class="form-control" required min="{{ today }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">新时段</label>
+                        <select name="time_slot" class="form-select" required>
+                            <option value="09:00-10:00">09:00-10:00</option>
+                            <option value="10:00-11:00">10:00-11:00</option>
+                            <option value="11:00-12:00">11:00-12:00</option>
+                            <option value="13:00-14:00">13:00-14:00</option>
+                            <option value="14:00-15:00">14:00-15:00</option>
+                            <option value="15:00-16:00">15:00-16:00</option>
+                            <option value="16:00-17:00">16:00-17:00</option>
+                            <option value="17:00-18:00">17:00-18:00</option>
+                            <option value="18:00-19:00">18:00-19:00</option>
+                            <option value="19:00-20:00">19:00-20:00</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100">确认改期</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.querySelector('input[type="date"]').min = new Date().toISOString().split('T')[0];
+</script>
+{% endblock %}

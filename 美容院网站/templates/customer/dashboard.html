@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">👋 欢迎回来，{{ current_user.name }}</h2>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">待确认预约</h6>
+                        <h2 class="mb-0">{{ pending_count }}</h2>
+                    </div>
+                    <i class="bi bi-calendar-event fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">已确认预约</h6>
+                        <h2 class="mb-0">{{ confirmed_count }}</h2>
+                    </div>
+                    <i class="bi bi-calendar-check fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card bg-info text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">会员积分</h6>
+                        <h2 class="mb-0">{{ current_user.points }}</h2>
+                    </div>
+                    <i class="bi bi-star fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-lightning"></i> 快捷操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('customer_services') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-grid fs-2 d-block mb-2"></i>
+                            浏览项目
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('customer_appointment') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-calendar-plus fs-2 d-block mb-2"></i>
+                            在线预约
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('customer_my_appointments') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="bi bi-calendar-check fs-2 d-block mb-2"></i>
+                            我的预约
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('customer_profile') }}" class="btn btn-outline-warning w-100 py-3">
+                            <i class="bi bi-person fs-2 d-block mb-2"></i>
+                            会员中心
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 最近预约 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> 最近预约</h5>
+                <a href="{{ url_for('customer_my_appointments') }}" class="btn btn-sm btn-primary">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_appointments %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>服务项目</th>
+                                    <th>美容师</th>
+                                    <th>预约日期</th>
+                                    <th>时间段</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appointment in recent_appointments %}
+                                <tr>
+                                    <td>{{ appointment.service.name }}</td>
+                                    <td>{{ appointment.staff.user.name if appointment.staff else '未指定' }}</td>
+                                    <td>{{ appointment.appointment_date.strftime('%Y-%m-%d') }}</td>
+                                    <td>{{ appointment.time_slot }}</td>
+                                    <td>
+                                        {% if appointment.status == 'pending' %}
+                                            <span class="badge bg-warning">待确认</span>
+                                        {% elif appointment.status == 'confirmed' %}
+                                            <span class="badge bg-success">已确认</span>
+                                        {% elif appointment.status == 'completed' %}
+                                            <span class="badge bg-info">已完成</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">已取消</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                        <p>暂无预约记录</p>
+                        <a href="{{ url_for('customer_appointment') }}" class="btn btn-primary">立即预约</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

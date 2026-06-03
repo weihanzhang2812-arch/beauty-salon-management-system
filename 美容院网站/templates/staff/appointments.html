@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}预约管理 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-4">
+        <h2><i class="bi bi-calendar"></i> 预约管理</h2>
+    </div>
+    {% if staff_info.position == 'receptionist' %}
+    <div class="col-md-2">
+        <select class="form-select" onchange="location.href='?status={{ current_status }}&date={{ current_date }}&staff_id=' + this.value">
+            <option value="">全部美容师</option>
+            {% for staff in staff_list %}
+            <option value="{{ staff.id }}" {% if request.args.get('staff_id') == staff.id|string %}selected{% endif %}>{{ staff.user.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% endif %}
+    <div class="col-md-2">
+        <select class="form-select" onchange="location.href='?status=' + this.value + '&date={{ current_date }}&staff_id={{ current_staff }}'">
+            <option value="all" {% if request.args.get('status') == 'all' or not request.args.get('status') %}selected{% endif %}>全部状态</option>
+            <option value="pending" {% if request.args.get('status') == 'pending' %}selected{% endif %}>待确认</option>
+            <option value="confirmed" {% if request.args.get('status') == 'confirmed' %}selected{% endif %}>已确认</option>
+            <option value="completed" {% if request.args.get('status') == 'completed' %}selected{% endif %}>已完成</option>
+            <option value="cancelled" {% if request.args.get('status') == 'cancelled' %}selected{% endif %}>已取消</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <input type="text" class="form-control" id="customerSearch" placeholder="搜顾客姓名..."
+               value="{{ request.args.get('search', '') }}"
+               onkeydown="if(event.key==='Enter') location.href='?status={{ current_status }}&date={{ current_date }}&staff_id={{ current_staff }}&search=' + this.value">
+    </div>
+    <div class="col-md-2">
+        <input type="date" class="form-control" onchange="location.href='?status={{ current_status }}&date=' + this.value + '&staff_id={{ current_staff }}&search={{ request.args.get('search', '') }}'"
+               value="{{ current_date }}">
+    </div>
+    {% if staff_info.position == 'receptionist' %}
+    <div class="col-md-2">
+        <a href="{{ url_for('walkin_appointment') }}" class="btn btn-success w-100">
+            <i class="bi bi-plus-circle"></i> 现场预约
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if appointments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>顾客</th>
+                        <th>服务项目</th>
+                        <th>美容师</th>
+                        <th>预约日期</th>
+                        <th>时间段</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for apt in appointments %}
+                    <tr>
+                        <td>{{ apt.customer.name }}</td>
+                        <td>{{ apt.service.name }}</td>
+                        <td>{{ apt.staff.user.name if apt.staff else '未指定' }}</td>
+                        <td>{{ apt.appointment_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ apt.time_slot }}</td>
+                        <td>
+                            {% if apt.status == 'pending' %}
+                                <span class="badge bg-warning">待确认</span>
+                            {% elif apt.status == 'confirmed' %}
+                                <span class="badge bg-success">已确认</span>
+                            {% elif apt.status == 'completed' %}
+                                <span class="badge bg-info">已完成</span>
+                            {% else %}
+                                <span class="badge bg-secondary">已取消</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if apt.status == 'pending' %}
+                            <a href="{{ url_for('confirm_appointment', appointment_id=apt.id) }}" 
+                               class="btn btn-sm btn-success">确认</a>
+                            <a href="{{ url_for('edit_appointment', appointment_id=apt.id) }}" 
+                               class="btn btn-sm btn-warning">改期</a>
+                            {% elif apt.status == 'confirmed' %}
+                            <a href="{{ url_for('edit_appointment', appointment_id=apt.id) }}" 
+                               class="btn btn-sm btn-warning">改期</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted text-center py-4">暂无预约记录</p>
+        {% endif %}
+
+        {% if pagination and pagination.pages > 1 %}
+        <div class="text-center text-muted small mt-3 mb-1">
+            显示第 {{ (pagination.page - 1) * 10 + 1 }}-{{ [pagination.page * 10, pagination.total] | min }} 条，共 {{ pagination.total }} 条
+        </div>
+        <nav>
+            <ul class="pagination justify-content-center pagination-sm">
+                <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                    <a class="page-link" href="?status={{ current_status }}&date={{ current_date }}&staff_id={{ current_staff }}&search={{ request.args.get('search', '') }}&page=1">&laquo;&laquo;</a>
+                </li>
+                <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                    <a class="page-link" href="?status={{ current_status }}&date={{ current_date }}&staff_id={{ current_staff }}&search={{ request.args.get('search', '') }}&page={{ pagination.prev_num }}">&laquo;</a>
+                </li>
+                {% if pagination.pages <= 10 %}
+                {% set start = 1 %}{% set end = pagination.pages %}
+                {% elif pagination.page <= 10 %}
+                {% set start = 1 %}{% set end = 10 %}
+                {% else %}
+                {% set start = pagination.page - 4 %}{% set end = [pagination.page + 5, pagination.pages] | min %}
+                {% endif %}
+                
+                {% if start > 1 %}<li class="page-item disabled"><span class="page-link">...</span></li>{% endif %}
+                {% for p in range(start, end + 1) %}
+                <li class="page-item {{ 'active' if p == pagination.page }}">
+                    <a class="page-link" href="?status={{ current_status }}&date={{ current_date }}&staff_id={{ current_staff }}&search={{ request.args.get('search', '') }}&page={{ p }}">{{ p }}</a>
+                </li>
+                {% endfor %}
+                {% if end < pagination.pages %}<li class="page-item disabled"><span class="page-link">...</span></li>{% endif %}
+                <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                    <a class="page-link" href="?status={{ current_status }}&date={{ current_date }}&staff_id={{ current_staff }}&search={{ request.args.get('search', '') }}&page={{ pagination.next_num }}">&raquo;</a>
+                </li>
+                <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                    <a class="page-link" href="?status={{ current_status }}&date={{ current_date }}&staff_id={{ current_staff }}&search={{ request.args.get('search', '') }}&page={{ pagination.pages }}">&raquo;&raquo;</a>
+                </li>
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

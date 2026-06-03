@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}智能推荐 - 美容院管理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rec-card {
+        border: none;
+        border-radius: 16px;
+        overflow: hidden;
+        transition: transform 0.25s, box-shadow 0.25s;
+        background: #fff;
+    }
+    .rec-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 12px 32px rgba(0,0,0,0.12) !important;
+    }
+    .rec-card .card-img-top {
+        height: 200px;
+        object-fit: cover;
+        transition: transform 0.4s;
+    }
+    .rec-card:hover .card-img-top {
+        transform: scale(1.05);
+    }
+    .rec-img-wrapper {
+        height: 200px;
+        overflow: hidden;
+        position: relative;
+    }
+    .rec-img-wrapper .rec-category-badge {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: rgba(255,255,255,0.92);
+        color: #6b7db3;
+        font-size: 0.75rem;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-weight: 500;
+        backdrop-filter: blur(4px);
+    }
+    .rec-img-wrapper .rec-duration-badge {
+        position: absolute;
+        bottom: 12px;
+        right: 12px;
+        background: rgba(0,0,0,0.55);
+        color: #fff;
+        font-size: 0.75rem;
+        padding: 3px 10px;
+        border-radius: 12px;
+    }
+    .rec-img-wrapper .rec-score-badge {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: rgba(255,193,7,0.9);
+        color: #fff;
+        font-size: 0.8rem;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-weight: 700;
+    }
+    .price-original {
+        text-decoration: line-through;
+        color: #adb5bd;
+        font-size: 0.85rem;
+    }
+    .price-member {
+        color: #e8735a;
+        font-weight: 700;
+        font-size: 1.15rem;
+    }
+    .ai-badge {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        font-size: 0.7rem;
+        padding: 2px 8px;
+        border-radius: 10px;
+    }
+    @media (max-width: 768px) {
+        .rec-card .card-img-top { height: 160px; }
+        .rec-img-wrapper { height: 160px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4 align-items-center">
+    <div class="col-md-8">
+        <h3 class="fw-bold mb-1"><i class="bi bi-magic text-primary"></i> 为您推荐</h3>
+        <p class="text-muted mb-0">AI 分析您的消费偏好，智能推荐适合的服务 <span class="ai-badge ms-1">AI</span></p>
+    </div>
+    <div class="col-md-4 text-md-end mt-2 mt-md-0">
+        <a href="{{ url_for('customer_services') }}" class="btn btn-outline-primary rounded-pill">
+            <i class="bi bi-grid"></i> 浏览全部服务
+        </a>
+    </div>
+</div>
+
+{% if recommendations %}
+<div class="row g-4">
+    {% for service in recommendations %}
+    <div class="col-sm-6 col-lg-4">
+        <div class="card rec-card shadow-sm h-100">
+            <div class="rec-img-wrapper">
+                {% if service.image_url %}
+                <img src="{{ service.image_url }}" class="card-img-top" alt="{{ service.name }}" loading="lazy"
+                     onerror="this.onerror=null;this.style.display='none';this.parentElement.innerHTML='<div class=\'d-flex align-items-center justify-content-center h-100 bg-light\'><i class=\'bi bi-image text-muted\' style=\'font-size:3rem;\'></i></div>';">
+                {% else %}
+                <div class="d-flex align-items-center justify-content-center h-100 bg-light">
+                    <i class="bi bi-image text-muted" style="font-size:3rem;"></i>
+                </div>
+                {% endif %}
+                <span class="rec-category-badge">{{ service.category.name if service.category else '' }}</span>
+                <span class="rec-score-badge">
+                    <i class="bi bi-stars"></i> 推荐
+                </span>
+                <span class="rec-duration-badge">⏱ {{ service.duration }}分钟</span>
+            </div>
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title fw-bold mb-1">{{ service.name }}</h5>
+                <p class="card-text text-muted small flex-grow-1">{{ service.description or '专业美容护理服务' }}</p>
+                <div class="d-flex align-items-baseline gap-2 mb-3">
+                    <span class="price-member">¥{{ "%.0f"|format(service.price_member) }}</span>
+                    <span class="price-original">¥{{ "%.0f"|format(service.price_original) }}</span>
+                    <span class="badge bg-danger-subtle text-danger small">会员价</span>
+                </div>
+                <a href="{{ url_for('customer_appointment', service_id=service.id) }}" class="btn btn-primary w-100 rounded-pill">
+                    <i class="bi bi-calendar-plus"></i> 立即预约
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5 text-muted">
+    <i class="bi bi-robot fs-1 d-block mb-3"></i>
+    <p class="fs-5">暂无推荐数据</p>
+    <p>完成更多消费后，AI 将为您生成个性化推荐</p>
+    <a href="{{ url_for('customer_services') }}" class="btn btn-primary rounded-pill mt-2">
+        <i class="bi bi-grid"></i> 先浏览服务项目
+    </a>
+</div>
+{% endif %}
+{% endblock %}

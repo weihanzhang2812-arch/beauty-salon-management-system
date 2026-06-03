@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% block title %}增强分析 - 美容院管理系统{% endblock %}
+{% block extra_css %}
+<style>
+    .segment-card {
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        color: white;
+        height: 100%;
+    }
+    .analysis-section {
+        margin-bottom: 30px;
+    }
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+    }
+</style>
+{% endblock %}
+{% block content %}
+<h4 class="mb-4"><i class="bi bi-clipboard-data me-2"></i>增强数据分析中心</h4>
+
+<!-- RFM客户分层 -->
+<div class="analysis-section">
+    <div class="section-header">
+        <h5>RFM客户价值分层分析</h5>
+        <a href="{{ url_for('export_rfm') }}" class="btn btn-sm btn-success">
+            <i class="bi bi-download me-1"></i>导出Excel
+        </a>
+    </div>
+
+    {% if rfm.summary and rfm.summary.total_customers > 0 %}
+    <div class="row g-3 mb-3">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <small>总客户数</small>
+                    <h3>{{ rfm.summary.total_customers }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <small>总营收</small>
+                    <h3>¥{{ "%.0f"|format(rfm.summary.total_revenue) }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <small>人均消费</small>
+                    <h3>¥{{ "%.0f"|format(rfm.summary.avg_revenue_per_customer) }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <small>客户分层数</small>
+                    <h3>{{ rfm.segments|length }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h6 class="mt-3">客户分层明细</h6>
+    <div class="row g-3">
+        {% for seg in rfm.segments %}
+        <div class="col-md-3">
+            <div class="segment-card" style="background: {% if '高价' in seg.name %}#27ae60{% elif '重要' in seg.name %}#2980b9{% elif '一般' in seg.name %}#f39c12{% elif '低价' in seg.name %}#95a5a6{% else %}#e74c3c{% endif %};">
+                <h6>{{ seg.name }}</h6>
+                <h2>{{ seg.count }}</h2>
+                <small>人均 ¥{{ "%.0f"|format(seg.avg_revenue) }} | 均次 {{ "%.1f"|format(seg.avg_frequency) }}</small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted">暂无足够数据</p>
+    {% endif %}
+</div>
+
+<!-- 帕累托分析 (Top 20%客户营收贡献) -->
+{% if pareto %}
+<div class="analysis-section">
+    <div class="card">
+        <div class="card-header"><h5 class="mb-0"><i class="bi bi-pie-chart me-2"></i>帕累托分析 - 高价值客户营收贡献</h5></div>
+        <div class="card-body">
+            <div class="row g-3 mb-3">
+                <div class="col-md-3">
+                    <div class="card bg-danger text-white">
+                        <div class="card-body text-center py-3">
+                            <small>前20%客户数</small>
+                            <h4 class="mb-0">{{ pareto.top_20_count }}</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body text-center py-3">
+                            <small>贡献营收</small>
+                            <h4 class="mb-0">¥{{ "%.0f"|format(pareto.top_20_revenue) }}</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body text-center py-3">
+                            <small>营收占比</small>
+                            <h4 class="mb-0">{{ pareto.top_20_pct }}%</h4>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-secondary text-white">
+                        <div class="card-body text-center py-3">
+                            <small>总客户数 / 总营收</small>
+                            <h6 class="mb-0">{{ pareto.total_customers }}人 / ¥{{ "%.0f"|format(pareto.total_revenue) }}</h6>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 服务关联分析 -->
+<div class="analysis-section">
+    <h5><i class="bi bi-diagram-3 me-2"></i>服务关联分析 (协同购买)</h5>
+    {% if correlation %}
+    <div class="table-responsive">
+        <table class="table table-sm table-hover">
+            <thead class="table-light">
+                <tr><th>服务A</th><th>服务B</th><th>共现次数</th><th>关联强度</th></tr>
+            </thead>
+            <tbody>
+                {% for c in correlation %}
+                <tr>
+                    <td>{{ c.service_a }}</td>
+                    <td>{{ c.service_b }}</td>
+                    <td>{{ c.co_occurrence }}</td>
+                    <td>
+                        {% if c.co_occurrence >= 3 %}<span class="badge bg-danger">强关联</span>
+                        {% elif c.co_occurrence >= 2 %}<span class="badge bg-warning">中等</span>
+                        {% else %}<span class="badge bg-secondary">弱关联</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted">暂无足够消费数据进行分析</p>
+    {% endif %}
+</div>
+
+<!-- 周度趋势 + 导出 -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="section-header">
+            <h5>周度营收趋势</h5>
+            <a href="{{ url_for('export_weekly') }}" class="btn btn-sm btn-success">
+                <i class="bi bi-download me-1"></i>导出Excel
+            </a>
+        </div>
+        {% if weekly %}
+        <table class="table table-sm">
+            <thead><tr><th>周期</th><th>营收(¥)</th><th>预约数</th></tr></thead>
+            <tbody>
+                {% for w in weekly %}
+                <tr><td>{{ w.label }}</td><td>¥{{ "%.0f"|format(w.revenue) }}</td><td>{{ w.appointments }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+    <div class="col-md-6">
+        <div class="section-header">
+            <h5>客户终身价值 Top10</h5>
+            <a href="{{ url_for('export_clv') }}" class="btn btn-sm btn-success">
+                <i class="bi bi-download me-1"></i>导出Excel
+            </a>
+        </div>
+        {% if clv %}
+        <table class="table table-sm">
+            <thead><tr><th>客户</th><th>累计消费</th><th>预估年价值</th></tr></thead>
+            <tbody>
+                {% for c in clv[:10] %}
+                <tr>
+                    <td>{{ c.name }}</td>
+                    <td>¥{{ "%.0f"|format(c.total_spent) }}</td>
+                    <td><strong>¥{{ "%.0f"|format(c.estimated_annual_value) }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if pareto %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    const ctx = document.getElementById('paretoChart').getContext('2d');
+    const cumData = {{ pareto.cumulative | tojson }};
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: cumData.map(d => d.customer_pct + '%'),
+            datasets: [{
+                label: '累计营收占比 (%)',
+                data: cumData.map(d => d.revenue_pct),
+                borderColor: '#e74c3c',
+                backgroundColor: 'rgba(231,76,60,0.05)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 0,
+                borderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                title: { display: true, text: '客户累计营收占比曲线 (Pareto)', font: { size: 13 } }
+            },
+            scales: {
+                x: { title: { display: true, text: '客户占比 (%)' } },
+                y: { title: { display: true, text: '营收占比 (%)' }, min: 0, max: 100 }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

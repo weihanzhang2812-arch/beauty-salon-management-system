@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}店长首页 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">👋 欢迎，{{ current_user.name }} (店长)</h2>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">会员总数</h6>
+                        <h2 class="mb-0">{{ total_customers }}</h2>
+                    </div>
+                    <i class="bi bi-people fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">员工总数</h6>
+                        <h2 class="mb-0">{{ total_staff }}</h2>
+                    </div>
+                    <i class="bi bi-person-badge fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">今日预约</h6>
+                        <h2 class="mb-0">{{ today_appointments }}</h2>
+                    </div>
+                    <i class="bi bi-calendar-day fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-subtitle mb-2">今日营收</h6>
+                        <h2 class="mb-0">¥{{ "%.2f"|format(today_revenue) }}</h2>
+                    </div>
+                    <i class="bi bi-cash-stack fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-lightning"></i> 快捷操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('manager_employees') }}" class="btn btn-outline-primary w-100 py-3">
+                            <i class="bi bi-people fs-2 d-block mb-2"></i>
+                            员工管理
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('manager_schedules') }}" class="btn btn-outline-success w-100 py-3">
+                            <i class="bi bi-calendar-week fs-2 d-block mb-2"></i>
+                            排班管理
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('manager_services') }}" class="btn btn-outline-info w-100 py-3">
+                            <i class="bi bi-grid fs-2 d-block mb-2"></i>
+                            服务管理
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{{ url_for('manager_reports') }}" class="btn btn-outline-warning w-100 py-3">
+                            <i class="bi bi-bar-chart fs-2 d-block mb-2"></i>
+                            数据报表
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 最近消费记录 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-receipt"></i> 最近消费记录</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_consumptions %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>顾客</th>
+                                <th>服务项目</th>
+                                <th>金额</th>
+                                <th>支付方式</th>
+                                <th>时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in recent_consumptions %}
+                            <tr>
+                                <td>{{ c.customer.name }}</td>
+                                <td>
+                                    {% if c.appointment and c.appointment.service %}
+                                    {{ c.appointment.service.name }}
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>¥{{ "%.2f"|format(c.amount) }}</td>
+                                <td>
+                                    {% if c.payment_method == 'cash' %}现金
+                                    {% elif c.payment_method == 'wechat' %}微信
+                                    {% elif c.payment_method == 'alipay' %}支付宝
+                                    {% else %}余额
+                                    {% endif %}
+                                </td>
+                                <td>{{ c.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0">暂无消费记录</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

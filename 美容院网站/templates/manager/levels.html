@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}会员等级设置 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-star"></i> 会员等级设置</h2>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if levels %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>等级名称</th>
+                        <th>折扣率</th>
+                        <th>升级积分阈值</th>
+                        <th>描述</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for level in levels %}
+                    <tr id="level-row-{{ level.id }}">
+                        <td>
+                            <strong>{{ level.name }}</strong>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary">{{ "%.1f"|format(level.discount_rate * 10) }}折</span>
+                        </td>
+                        <td>{{ level.points_threshold }} 积分</td>
+                        <td>{{ level.description or '-' }}</td>
+                        <td>
+                            <a href="javascript:void(0)" class="btn btn-sm btn-primary" 
+                               onclick="showEditForm({{ level.id }}, '{{ level.name }}', {{ level.discount_rate }}, {{ level.points_threshold }})">
+                                编辑
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- 内联编辑表单 -->
+        <div id="editFormContainer" style="display:none; margin-top:20px; padding:20px; background:#f8f9fa; border-radius:8px;">
+            <h5>编辑会员等级</h5>
+            <form method="POST" action="{{ url_for('update_level') }}" id="inlineEditForm">
+                <input type="hidden" name="level_id" id="form_level_id">
+                
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">等级名称</label>
+                        <input type="text" class="form-control" id="form_level_name" readonly>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">折扣率（0.1-1.0）</label>
+                        <input type="number" step="0.01" name="discount_rate" id="form_discount_rate" 
+                               class="form-control" required min="0.1" max="1.0">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">升级所需积分</label>
+                        <input type="number" name="points_threshold" id="form_points_threshold" 
+                               class="form-control" required min="0">
+                    </div>
+                </div>
+                
+                <div class="text-end">
+                    <button type="button" class="btn btn-secondary me-2" onclick="hideEditForm()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+        
+        {% else %}
+        <p class="text-muted text-center py-4">暂无会员等级数据</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="alert alert-info mt-4">
+    <h5><i class="bi bi-info-circle"></i> 说明</h5>
+    <ul class="mb-0">
+        <li>折扣率范围：0.1-1.0，1.0表示无折扣</li>
+        <li>顾客消费1元获得1积分</li>
+        <li>当顾客积分达到阈值时，可手动升级为对应等级</li>
+        <li>会员价 = 原价 × 折扣率</li>
+    </ul>
+</div>
+
+<script>
+function showEditForm(id, name, discountRate, pointsThreshold) {
+    // 隐藏所有其他编辑表单
+    document.getElementById('editFormContainer').style.display = 'block';
+    
+    // 填充数据
+    document.getElementById('form_level_id').value = id;
+    document.getElementById('form_level_name').value = name;
+    document.getElementById('form_discount_rate').value = discountRate;
+    document.getElementById('form_points_threshold').value = pointsThreshold;
+    
+    // 滚动到表单位置
+    document.getElementById('editFormContainer').scrollIntoView({behavior: 'smooth'});
+}
+
+function hideEditForm() {
+    document.getElementById('editFormContainer').style.display = 'none';
+}
+
+// 表单提交后隐藏
+document.getElementById('inlineEditForm').addEventListener('submit', function() {
+    setTimeout(function() {
+        hideEditForm();
+    }, 200);
+});
+</script>
+{% endblock %}

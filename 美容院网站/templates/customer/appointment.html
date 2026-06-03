@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}在线预约 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-calendar-plus"></i> 在线预约</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('customer_appointment') }}">
+                    <div class="mb-3">
+                        <label for="service_id" class="form-label">选择服务项目 *</label>
+                        <select class="form-select" id="service_id" name="service_id" required>
+                            <option value="">请选择服务项目</option>
+                            {% for service in services %}
+                            <option value="{{ service.id }}" data-category="{{ service.category.name if service.category else '' }}"
+                                {% if preselected_service and preselected_service|int == service.id %}selected{% endif %}>
+                                {{ service.name }} - ¥{{ "%.2f"|format(service.price_member) }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    {% set preselected_staff = staff_list | selectattr('id', 'equalto', request.args.get('staff_id', 0)|int) | list | first %}
+                    {% if preselected_staff %}
+                    <div class="mb-3">
+                        <label class="form-label">已选美容师</label>
+                        <input type="hidden" name="staff_id" value="{{ preselected_staff.id }}" data-specialty="{{ preselected_staff.specialty or '' }}" id="preselected_staff_input">
+                        <div class="form-control bg-light" style="height:auto;">
+                            <strong>{{ preselected_staff.user.name }}</strong>
+                            <small class="text-muted ms-2">{{ preselected_staff.specialty }}</small>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="mb-3">
+                        <label for="staff_id" class="form-label">推荐美容师（根据所选项目智能匹配）</label>
+                        <select class="form-select" id="staff_id" name="staff_id">
+                            <option value="">请先选择服务项目</option>
+                            {% for staff in staff_list %}
+                            <option value="{{ staff.id }}" data-specialty="{{ staff.specialty or '' }}" data-position="{{ staff.position }}">
+                                {{ staff.user.name }} - {{ staff.specialty or '美容师' }}
+                                {% if '面部' in (staff.specialty or '') %}【面部专长】{% elif '身体' in (staff.specialty or '') %}【身体专长】{% elif '美甲' in (staff.specialty or '') or '美睫' in (staff.specialty or '') %}【美甲美睫】{% elif 'SPA' in (staff.specialty or '') %}【SPA专长】{% else %}【综合】{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">系统会根据您选择的服务项目自动推荐擅长该领域的美容师</small>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <label for="appointment_date" class="form-label">预约日期 *</label>
+                        <input type="date" class="form-control" id="appointment_date" 
+                               name="appointment_date" required min="{{ today }}">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="time_slot" class="form-label">时间段 *</label>
+                        <select class="form-select" id="time_slot" name="time_slot" required>
+                            <option value="">请选择时间段</option>
+                            <option value="09:00-10:00">09:00-10:00</option>
+                            <option value="10:00-11:00">10:00-11:00</option>
+                            <option value="11:00-12:00">11:00-12:00</option>
+                            <option value="13:00-14:00">13:00-14:00</option>
+                            <option value="14:00-15:00">14:00-15:00</option>
+                            <option value="15:00-16:00">15:00-16:00</option>
+                            <option value="16:00-17:00">16:00-17:00</option>
+                            <option value="17:00-18:00">17:00-18:00</option>
+                            <option value="18:00-19:00">18:00-19:00</option>
+                            <option value="19:00-20:00">19:00-20:00</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="remarks" class="form-label">备注（可选）</label>
+                        <textarea class="form-control" id="remarks" name="remarks" rows="3" 
+                                  placeholder="如有特殊需求请在此说明"></textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-circle"></i> 提交预约
+                        </button>
+                        <a href="{{ url_for('customer_dashboard') }}" class="btn btn-outline-secondary">
+                            取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('appointment_date').min = new Date().toISOString().split('T')[0];
+
+const serviceSelect = document.getElementById('service_id');
+const staffSelect = document.getElementById('staff_id');
+
+// 类别 vs 专长关键词映射
+const catToKw = {
+    '面部护理': ['面部','抗衰','补水','清洁','美白','淡斑','全能'],
+    '身体护理': ['身体','精油','按摩','经络','瘦身','塑形','淋巴','排毒','SPA','全能'],
+    '美甲美睫': ['美甲','美睫','睫毛','全能'],
+    '美发造型': ['全能'],
+    'SPA水疗': ['SPA','水疗','精油','头部','身体','按摩','全能'],
+};
+// 反向映射：专长关键词 → 匹配的类别
+const kwToCat = {
+    '面部': ['面部护理'], '抗衰': ['面部护理'], '补水': ['面部护理'],
+    '清洁': ['面部护理'], '美白': ['面部护理'], '淡斑': ['面部护理'],
+    '身体': ['身体护理','SPA水疗'], '精油': ['身体护理','SPA水疗'],
+    '按摩': ['身体护理','SPA水疗'], '经络': ['身体护理'],
+    '瘦身': ['身体护理'], '塑形': ['身体护理'], '淋巴': ['身体护理'],
+    '排毒': ['身体护理'], 'SPA': ['SPA水疗','身体护理'],
+    '水疗': ['SPA水疗'], '头部': ['SPA水疗'],
+    '美甲': ['美甲美睫'], '美睫': ['美甲美睫'], '睫毛': ['美甲美睫'],
+};
+
+// 获取美容师能服务的类别列表
+function getStaffCategories(specialty) {
+    const cats = new Set();
+    for (const [kw, catList] of Object.entries(kwToCat)) {
+        if (specialty.includes(kw)) catList.forEach(c => cats.add(c));
+    }
+    if (specialty.includes('全能')) {
+        Object.keys(catToKw).forEach(c => cats.add(c));
+    }
+    return cats;
+}
+
+// 选项目 → 筛美容师
+function filterStaffByService(category) {
+    const options = staffSelect.options;
+    if (!category) {
+        for (let i = 1; i < options.length; i++) options[i].style.display = '';
+        staffSelect.value = '';
+        return;
+    }
+    const keywords = catToKw[category] || [category];
+    let firstMatch = null;
+    for (let i = 1; i < options.length; i++) {
+        const matched = keywords.some(kw => (options[i].dataset.specialty||'').includes(kw));
+        options[i].style.display = matched ? '' : 'none';
+        if (matched && !firstMatch) firstMatch = options[i];
+    }
+    staffSelect.value = firstMatch ? firstMatch.value : '';
+}
+
+// 选美容师 → 筛项目
+function filterServiceByStaff(specialty) {
+    const options = serviceSelect.options;
+    if (!specialty) {
+        for (let i = 1; i < options.length; i++) options[i].style.display = '';
+        serviceSelect.value = '';
+        return;
+    }
+    const cats = getStaffCategories(specialty);
+    if (cats.size === 0) {
+        for (let i = 1; i < options.length; i++) options[i].style.display = '';
+        return;
+    }
+    let firstMatch = null;
+    for (let i = 1; i < options.length; i++) {
+        const cat = options[i].dataset.category || '';
+        const matched = cats.has(cat);
+        options[i].style.display = matched ? '' : 'none';
+        if (matched && !firstMatch) firstMatch = options[i];
+    }
+    serviceSelect.value = firstMatch ? firstMatch.value : '';
+}
+
+// 监听服务选择
+serviceSelect.addEventListener('change', function() {
+    filterStaffByService(this.options[this.selectedIndex].dataset.category || '');
+});
+
+// 监听美容师选择（仅当有下拉框时）
+if (staffSelect) {
+    staffSelect.addEventListener('change', function() {
+        const opt = this.options[this.selectedIndex];
+        if (opt && opt.value) {
+            filterServiceByStaff(opt.dataset.specialty || '');
+        }
+    });
+}
+
+// 页面加载时触发预选项
+(function() {
+    // 如果已预选美容师（从美容师页面进来），先筛项目
+    const preselectedInput = document.getElementById('preselected_staff_input');
+    if (preselectedInput && preselectedInput.dataset.specialty) {
+        filterServiceByStaff(preselectedInput.dataset.specialty);
+    }
+    // 如果已预选项目，再筛美容师
+    if (serviceSelect.value) {
+        filterStaffByService(serviceSelect.options[serviceSelect.selectedIndex].dataset.category || '');
+    }
+    if (staffSelect && staffSelect.value) {
+        filterServiceByStaff(staffSelect.options[staffSelect.selectedIndex].dataset.specialty || '');
+    }
+})();
+</script>
+{% endblock %}

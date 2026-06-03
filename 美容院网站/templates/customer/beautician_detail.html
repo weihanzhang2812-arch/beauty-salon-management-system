@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}{{ beautician.user.name }} - 美容院管理系统{% endblock %}
+
+{% block content %}
+<!-- 返回 -->
+<a href="{{ url_for('customer_beauticians') }}" class="btn btn-outline-secondary btn-sm mb-3">
+    <i class="bi bi-arrow-left"></i> 返回美容师列表
+</a>
+
+<div class="row">
+    <!-- 左侧：美容师信息 -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-body text-center">
+                <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width:120px; height:120px; font-size:3rem;">
+                    {{ beautician.user.name[0] }}
+                </div>
+                <h4>{{ beautician.user.name }}</h4>
+                <p class="text-muted">{{ beautician.specialty or '美容师' }}</p>
+
+                <!-- 综合评分 -->
+                <div class="mb-3">
+                    <span class="display-6 fw-bold text-warning">{{ "%.1f"|format(avg_rating) }}</span>
+                    <span class="text-muted"> / 5.0</span>
+                </div>
+                <div class="text-warning mb-2">
+                    {% for i in range(5) %}
+                        {% if i < avg_rating|int %}
+                            <i class="bi bi-star-fill fs-5"></i>
+                        {% elif i < avg_rating|round(0, 'ceil') and (avg_rating - avg_rating|int) >= 0.3 %}
+                            <i class="bi bi-star-half fs-5"></i>
+                        {% else %}
+                            <i class="bi bi-star fs-5"></i>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <p class="text-muted small">{{ total_reviews }} 条评价</p>
+
+                <hr>
+
+                <!-- 统计数据 -->
+                <div class="row text-center mb-3">
+                    <div class="col-6">
+                        <h5 class="text-primary mb-0">{{ service_count }}</h5>
+                        <small class="text-muted">服务次数</small>
+                    </div>
+                    <div class="col-6">
+                        <h5 class="text-primary mb-0">{{ total_reviews }}</h5>
+                        <small class="text-muted">用户评价</small>
+                    </div>
+                </div>
+
+                <hr>
+
+                <!-- 擅长领域 -->
+                <h6 class="text-start"><i class="bi bi-stars"></i> 擅长领域</h6>
+                <p class="text-start small">{{ beautician.specialty or '各类美容护理服务' }}</p>
+
+                <!-- 入职时间 -->
+                {% if beautician.hire_date %}
+                <p class="text-start small text-muted mb-0">
+                    <i class="bi bi-calendar-check"></i> 入职日期：{{ beautician.hire_date.strftime('%Y年%m月') }}
+                </p>
+                {% endif %}
+
+                <hr>
+
+                <a href="{{ url_for('customer_appointment') }}?staff_id={{ beautician.id }}" class="btn btn-primary w-100">
+                    <i class="bi bi-calendar-plus"></i> 预约此美容师
+                </a>
+            </div>
+        </div>
+
+        <!-- 评分分布 -->
+        <div class="card shadow-sm mt-3">
+            <div class="card-body">
+                <h6 class="card-title"><i class="bi bi-bar-chart"></i> 评分分布</h6>
+                {% for star in range(5, 0, -1) %}
+                <div class="d-flex align-items-center mb-1">
+                    <small class="text-nowrap me-2" style="width:35px;">{{ star }}星</small>
+                    <div class="progress flex-grow-1" style="height:8px;">
+                        {% set count = rating_dist.get(star, 0) %}
+                        {% set pct = (count / total_reviews * 100) if total_reviews > 0 else 0 %}
+                        <div class="progress-bar bg-warning" style="width:{{ pct }}%;"></div>
+                    </div>
+                    <small class="ms-2 text-muted" style="width:30px;">{{ count }}</small>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 右侧：评价列表 -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-chat-square-text"></i> 顾客评价（{{ total_reviews }}条）</h5>
+            </div>
+            <div class="card-body">
+                {% if reviews %}
+                    {% for review in reviews %}
+                    <div class="border-bottom pb-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong>{{ review.customer.name }}</strong>
+                                <span class="text-warning ms-2">
+                                    {% for i in range(review.rating) %}<i class="bi bi-star-fill small"></i>{% endfor %}
+                                    {% for i in range(5 - review.rating) %}<i class="bi bi-star small text-muted"></i>{% endfor %}
+                                </span>
+                            </div>
+                            <small class="text-muted">{{ review.created_at.strftime('%Y-%m-%d') if review.created_at else '' }}</small>
+                        </div>
+                        {% if review.content %}
+                        <p class="mt-2 mb-1">{{ review.content }}</p>
+                        {% endif %}
+                        {% if review.appointment and review.appointment.service %}
+                        <small class="text-muted">
+                            <i class="bi bi-scissors"></i> {{ review.appointment.service.name }}
+                        </small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                        暂无评价
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

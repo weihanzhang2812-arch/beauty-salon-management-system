@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}美容师列表 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<h4 class="mb-3">美容师团队</h4>
+<p class="text-muted mb-4">点击美容师卡片查看详情、评价与评分</p>
+
+<div class="row">
+    {% for beautician in beauticians %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <a href="{{ url_for('customer_beautician_detail', staff_id=beautician.id) }}" class="text-decoration-none">
+        <div class="card h-100 shadow-sm beautician-card" style="transition: transform 0.2s, box-shadow 0.2s; cursor:pointer;">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <div class="flex-shrink-0">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
+                             style="width:80px; height:80px; font-size:2rem;">
+                            {{ beautician.user.name[0] }}
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h5 class="mb-1 text-dark">{{ beautician.user.name }}</h5>
+                        <p class="text-muted mb-1 small">{{ beautician.specialty or '美容师' }}</p>
+                        <div class="text-warning">
+                            {% set avg_rating = (beautician.reviews|map(attribute='rating')|sum / beautician.reviews|length) if beautician.reviews else 0 %}
+                            {% for i in range(5) %}
+                                {% if i < avg_rating|int %}<i class="bi bi-star-fill"></i>
+                                {% elif i < avg_rating %}<i class="bi bi-star-half"></i>
+                                {% else %}<i class="bi bi-star"></i>
+                                {% endif %}
+                            {% endfor %}
+                            <small class="text-muted ms-1">({{ "%.1f"|format(avg_rating) }}/5.0)</small>
+                        </div>
+                    </div>
+                </div>
+
+                <hr>
+
+                <p class="small mb-2"><strong>擅长：</strong>{{ beautician.specialty or '各类美容护理' }}</p>
+                <p class="small mb-2"><strong>服务次数：</strong>{{ beautician.appointments.filter_by(status='completed').count() }} 次</p>
+                <p class="small mb-2"><strong>评价数：</strong>{{ beautician.reviews|length }} 条</p>
+
+                {% if beautician.reviews %}
+                <p class="small text-muted mb-3">
+                    {% for review in beautician.reviews[:2] %}
+                    "{{ review.content[:25] }}{% if review.content|length > 25 %}...{% endif %}" - {{ review.customer.name }}<br>
+                    {% endfor %}
+                </p>
+                {% endif %}
+
+                <div class="d-flex gap-2">
+                    <span class="btn btn-outline-primary btn-sm flex-grow-1">查看详情</span>
+                    <a href="{{ url_for('customer_appointment', staff_id=beautician.id) }}" class="btn btn-primary btn-sm flex-grow-1" onclick="event.stopPropagation();">
+                        预约此美容师
+                    </a>
+                </div>
+            </div>
+        </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not beauticians %}
+<div class="text-center py-5 text-muted">
+    <i class="bi bi-emoji-frown fs-1 d-block mb-3"></i>
+    <p>暂无美容师信息</p>
+</div>
+{% endif %}
+
+<!-- 悬浮效果 -->
+<style>
+.beautician-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+}
+</style>
+{% endblock %}

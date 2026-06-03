@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}数据报表 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<h4 class="mb-4"><i class="bi bi-bar-chart me-2"></i>数据报表</h4>
+
+<!-- 营收趋势 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">近7天营收</h5>
+            </div>
+            <div class="card-body">
+                <div style="height: 280px;">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 等级分布 + 消费排行 -->
+<div class="row mb-4">
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">会员等级分布</h5>
+            </div>
+            <div class="card-body">
+                <div style="height: 260px;">
+                    <canvas id="levelChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card h-100">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">消费排行 Top 10</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if member_ranking %}
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                        <tr><th>#</th><th>顾客</th><th>次数</th><th>金额</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for idx, m in enumerate(member_ranking) %}
+                        <tr>
+                            <td>{% if idx < 3 %}{{ ['🥇','🥈','🥉'][idx] }}{% else %}{{ idx+1 }}{% endif %}</td>
+                            <td>{{ m.name }}</td>
+                            <td>{{ m.consumption_count or 0 }}</td>
+                            <td class="text-success">¥{{ "%.0f"|format(m.total_amount or 0) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}<p class="text-muted text-center py-4">暂无数据</p>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 热门美容师 + 热门项目 -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">热门美容师</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if beautician_ranking %}
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>#</th><th>美容师</th><th>预约数</th><th>业绩</th></tr></thead>
+                    <tbody>
+                        {% for idx, b in enumerate(beautician_ranking) %}
+                        <tr>
+                            <td>{% if idx < 3 %}{{ ['🥇','🥈','🥉'][idx] }}{% else %}{{ idx+1 }}{% endif %}</td>
+                            <td>{{ b.name }}</td>
+                            <td>{{ b.appointment_count or 0 }}</td>
+                            <td class="text-success">¥{{ "%.0f"|format(b.total_amount or 0) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}<p class="text-muted text-center py-4">暂无数据</p>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">热门项目排行</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if service_stats %}
+                <table class="table table-sm table-hover mb-0">
+                    <thead><tr><th>#</th><th>服务项目</th><th>预约次数</th><th>营收</th></tr></thead>
+                    <tbody>
+                        {% for idx, s in enumerate(service_stats) %}
+                        <tr>
+                            <td>{% if idx < 3 %}{{ ['🥇','🥈','🥉'][idx] }}{% else %}{{ idx+1 }}{% endif %}</td>
+                            <td>{{ s.name }}</td>
+                            <td>{{ s.count }}</td>
+                            <td class="text-success">¥{{ "%.0f"|format(s.total_amount or 0) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}<p class="text-muted text-center py-4">暂无数据</p>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ revenue_data|map(attribute='date')|list|tojson }},
+        datasets: [{
+            label: '营收（元）',
+            data: {{ revenue_data|map(attribute='revenue')|list|tojson }},
+            backgroundColor: 'rgba(130,180,215,0.5)',
+            borderColor: 'rgba(90,140,180,0.8)',
+            borderWidth: 1,
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { callback: v => '¥' + v } } }
+    }
+});
+
+new Chart(document.getElementById('levelChart'), {
+    type: 'doughnut',
+    data: {
+        labels: {{ level_distribution|map(attribute='name')|list|tojson }},
+        datasets: [{
+            data: {{ level_distribution|map(attribute='count')|list|tojson }},
+            backgroundColor: ['rgba(180,210,240,0.7)','rgba(140,185,225,0.7)','rgba(100,155,210,0.7)','rgba(70,130,190,0.7)']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } }
+    }
+});
+</script>
+{% endblock %}

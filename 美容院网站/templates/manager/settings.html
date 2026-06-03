@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}系统设置 - 美容院管理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-gear"></i> 系统设置</h2>
+    </div>
+</div>
+
+<form method="POST" id="settingsForm">
+    <div class="row">
+        <!-- 门店信息 -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-shop"></i> 门店信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">门店名称</label>
+                        <input type="text" name="store_name" class="form-control" 
+                               value="{{ configs.get('store_name', '') }}" placeholder="请输入门店名称">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">门店地址</label>
+                        <input type="text" name="store_address" class="form-control" 
+                               value="{{ configs.get('store_address', '') }}" placeholder="请输入门店地址">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">联系电话</label>
+                        <input type="tel" name="store_phone" class="form-control" 
+                               value="{{ configs.get('store_phone', '') }}" placeholder="请输入联系电话">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">营业时间</label>
+                        <input type="text" name="business_hours" class="form-control" 
+                               value="{{ configs.get('business_hours', '') }}" placeholder="如：09:00-21:00">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 预约规则 -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-calendar-check"></i> 预约规则</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">可提前预约天数</label>
+                        <input type="number" name="advance_days" class="form-control" 
+                               value="{{ configs.get('advance_days', '7') }}" min="1" max="30">
+                        <small class="text-muted">顾客最多可提前多少天预约</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">预约取消时限（小时）</label>
+                        <input type="number" name="cancel_hours" class="form-control" 
+                               value="{{ configs.get('cancel_hours', '24') }}" min="1" max="72">
+                        <small class="text-muted">预约开始前多少小时内不可取消</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">时段间隔（分钟）</label>
+                        <input type="number" name="slot_interval" class="form-control" 
+                               value="{{ configs.get('slot_interval', '60') }}" min="30" max="120" step="15">
+                        <small class="text-muted">每个预约时段的时长</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="bi bi-save"></i> 保存设置
+        </button>
+    </div>
+</form>
+{% endblock %}
